@@ -7,8 +7,10 @@
 type Janela = { abre: string; fecha: string } | null;
 
 export const loja = {
-  nome: "Pizzaria",
-  telefone: "", // ex.: "5511999999999" (habilita botão de WhatsApp quando preenchido)
+  nome: "Pequena Pizza Grande Sabor",
+  // Com DDI e DDD, sem símbolos (ex.: "5511999999999"); habilita o botão de WhatsApp e o envio do pedido.
+  // Pode vir de VITE_LOJA_TELEFONE (usado pelo teste e2e do ppgs_server).
+  telefone: (import.meta.env.VITE_LOJA_TELEFONE as string | undefined) ?? "",
 
   horarios: {
     0: { abre: "19:00", fecha: "23:59" },
