@@ -1,11 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import Stepper from "../components/Stepper";
 import { useCart } from "../cart/useCart";
 import { loja } from "../config/loja";
 import { verificarCep, type ResultadoCep } from "../lib/entrega";
 import { formatBRL } from "../lib/money";
-import { enviarPedido, type Pedido } from "../lib/pedido";
+import { linkWhatsApp, montarMensagem, registrarPedido, type Pedido } from "../lib/pedido";
 import { useStatusLoja } from "../lib/statusLoja";
 
 type Tipo = Pedido["tipo"];
@@ -27,7 +27,9 @@ export default function Carrinho() {
   const [cep, setCep] = useState("");
   const [consulta, setConsulta] = useState<{ cep: string; res: ResultadoCep } | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [pedidoId, setPedidoId] = useState<string | null>(null);
+  const [enviado, setEnviado] = useState<{ codigo: string | null; url: string } | null>(null);
+  // identifica esta tentativa: reenviar não cria pedido duplicado no servidor
+  const chaveEnvio = useRef(crypto.randomUUID());
   const [pagamento, setPagamento] = useState<Pedido["pagamento"]>("pix");
 
   const digitos = cep.replace(/\D/g, "");
@@ -49,16 +51,30 @@ export default function Carrinho() {
         ? consulta.res
         : { status: "verificando" };
 
-  if (pedidoId) {
+  if (enviado) {
     return (
       <div className="px-4 py-16 text-center">
-        <h1 className="font-display text-4xl">Pedido enviado!</h1>
+        <h1 className="font-display text-4xl">Quase lá!</h1>
+        {enviado.codigo && (
+          <p className="mt-2">
+            Número do pedido: <b>{enviado.codigo}</b>
+          </p>
+        )}
         <p className="mt-2">
-          Número do pedido: <b>{pedidoId}</b>
+          Toque em <b>Enviar no WhatsApp</b> e depois em enviar a mensagem. O pedido só é confirmado
+          depois que a pizzaria receber essa mensagem.
         </p>
-        <Link to="/cardapio" className="mt-6 inline-flex min-h-12 items-center rounded border-2 border-carvao-900 bg-ouro-300 px-5 font-bold">
-          Voltar ao cardápio
-        </Link>
+        <a
+          href={enviado.url}
+          className="mt-6 inline-flex min-h-14 items-center rounded border-2 border-carvao-900 bg-ouro-300 px-6 text-lg font-bold shadow-[3px_3px_0_var(--color-carvao-900)]"
+        >
+          Enviar no WhatsApp
+        </a>
+        <div>
+          <Link to="/cardapio" className="mt-6 inline-flex min-h-12 items-center rounded border-2 border-carvao-900 px-5 font-bold">
+            Voltar ao cardápio
+          </Link>
+        </div>
       </div>
     );
   }
@@ -105,23 +121,30 @@ export default function Carrinho() {
           }
         : undefined;
 
+    const pedido: Pedido = {
+      cliente: { nome: t("nome"), telefone: t("telefone") },
+      tipo,
+      mesa: tipo === "mesa" ? t("mesa") : undefined,
+      endereco,
+      pagamento,
+      troco: pagamento === "dinheiro" ? t("troco") || undefined : undefined,
+      observacoes: t("observacoes") || undefined,
+      itens: items,
+      subtotal,
+      taxaEntrega: taxa,
+      total,
+    };
+
     setEnviando(true);
     try {
-      const { id } = await enviarPedido({
-        cliente: { nome: t("nome"), telefone: t("telefone") },
-        tipo,
-        mesa: tipo === "mesa" ? t("mesa") : undefined,
-        endereco,
-        pagamento,
-        troco: pagamento === "dinheiro" ? t("troco") || undefined : undefined,
-        observacoes: t("observacoes") || undefined,
-        itens: items,
-        subtotal,
-        taxaEntrega: taxa,
-        total,
-      });
+      // Se o servidor falhar, o pedido segue pelo WhatsApp mesmo assim (código nulo).
+      const codigo = await registrarPedido(pedido, chaveEnvio.current);
+      const url = linkWhatsApp(montarMensagem(pedido, codigo));
+      chaveEnvio.current = crypto.randomUUID();
       clear();
-      setPedidoId(id);
+      setEnviado({ codigo, url });
+      // Navegação direta (não pop-up) passa pelos bloqueadores; o botão da tela cobre o resto.
+      window.location.assign(url);
     } finally {
       setEnviando(false);
     }
