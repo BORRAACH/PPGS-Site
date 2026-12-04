@@ -40,15 +40,19 @@ export default function Home() {
 
       <section className="px-4 pt-6 pb-2">
         <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {ORDEM.map((id) => (
-            <Link
-              key={id}
-              to={`/cardapio?cat=${id}`}
-              className={`flex min-h-11 shrink-0 items-center rounded border-2 border-carvao-900 px-4 font-semibold whitespace-nowrap ${CATEGORIAS[id].banda}`}
-            >
-              {CATEGORIAS[id].titulo}
-            </Link>
-          ))}
+          {ORDEM.map((id) => {
+            const Icone = CATEGORIAS[id].icone;
+            return (
+              <Link
+                key={id}
+                to={`/cardapio?cat=${id}`}
+                className={`flex min-h-11 shrink-0 items-center gap-2 rounded border-2 border-carvao-900 px-4 font-semibold whitespace-nowrap ${CATEGORIAS[id].banda}`}
+              >
+                <Icone weight="bold" size={20} aria-hidden="true" />
+                {CATEGORIAS[id].titulo}
+              </Link>
+            );
+          })}
         </div>
       </section>
 
