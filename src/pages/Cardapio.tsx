@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import CategoryNav from "../components/CategoryNav";
 import ExtrasSheet from "../components/ExtrasSheet";
+import PizzaSheet from "../components/PizzaSheet";
 import ItemRow from "../components/ItemRow";
 import { acai, adicionaisLanches } from "../data/cardapio";
 import { CATEGORIAS, ORDEM, type CategoriaId } from "../lib/categorias";
@@ -13,7 +14,6 @@ export default function Cardapio() {
   const ids = ORDEM.filter((id) => cardapio[id].length > 0);
   const [ativa, setAtiva] = useState<CategoriaId>(ids[0]);
   const [escolhido, setEscolhido] = useState<ItemMenu | null>(null);
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const secoes = useRef<Partial<Record<CategoriaId, HTMLElement>>>({});
   const travado = useRef(false);
@@ -47,10 +47,8 @@ export default function Cardapio() {
     setTimeout(() => (travado.current = false), 700);
   }
 
-  // pizzas e promoções têm página própria; lanches e açaí seguem em modal
   function personalizar(item: ItemMenu) {
-    if (item.tipo === "pizza" || item.tipo === "promo") navigate(`/pizza/${item.id}`);
-    else setEscolhido(item);
+    setEscolhido(item);
   }
 
   return (
@@ -81,6 +79,14 @@ export default function Cardapio() {
         );
       })}
 
+      {(escolhido?.tipo === "pizza" || escolhido?.tipo === "promo") && (
+        <PizzaSheet
+          key={escolhido.id}
+          pizza={escolhido.pizza}
+          permiteMeio={escolhido.tipo === "pizza"}
+          onClose={() => setEscolhido(null)}
+        />
+      )}
       {escolhido?.tipo === "lanche" && (
         <ExtrasSheet
           id={escolhido.id}
