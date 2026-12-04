@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router";
+import BuscaItens from "../components/BuscaItens";
 import Foto from "../components/Foto";
 import StatusLoja from "../components/StatusLoja";
 import { useCart } from "../cart/useCart";
@@ -55,6 +56,8 @@ export default function Home() {
           })}
         </div>
       </section>
+
+      <BuscaItens className="px-4 pt-2 pb-2" />
 
       <section className="px-4 py-10">
         <div className="flex items-baseline justify-between">
